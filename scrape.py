@@ -131,6 +131,17 @@ def parse_menu(html: str) -> dict[str, dict[str, str]]:
         if not date:
             continue
 
+        # Word can split a holiday caption across several meal columns
+        # (e.g. "BOŻE" | "NARO" | "DZENIE", or "NOWY" | "ROK" | "").
+        # Skip only complete, explicit closure labels, not incomplete meals.
+        marker = re.sub(r"\s+", "", ascii_pl(" ".join(values[1:])))
+        if marker in {
+            "wigilia", "wigiliabozegonarodzenia", "bozenarodzenie",
+            "nowyrok", "dzienwolny", "przedszkolenieczynne", "nieczynne",
+        }:
+            print(f"Pominięto dzień bez posiłków: {date.isoformat()}")
+            continue
+
         breakfast_1, breakfast_2 = values[1], values[2]
         lunch = " ".join(v for v in values[3:] if v).strip()
         if not breakfast_1 or not breakfast_2 or not lunch:
